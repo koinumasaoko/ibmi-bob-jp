@@ -369,7 +369,7 @@ REVDEMO2.rpgle という名前で作成してください。元の REVDEMO.rpgle
 改修前後のソースをコンパイル・実行して、挙動を比較します。Bobに次のように依頼してください。
 
 ```
-REVDEMO.rpgle と REVDEMO2.rpgle を、それぞれ自分が書き込めるライブラリーに
+REVDEMO.rpgle と REVDEMO2.rpgle を、それぞれライブラリーSTUDYxxに
 プログラム REVDEMO と REVDEMO2 としてコンパイルし、REVDEMO2 を実行して結果を報告してください。
 ```
 
