@@ -28,7 +28,7 @@
 **難易度**: ★★☆☆☆（初中級）  
 **使用モード**: IBM i Developer モード  
 **ワークスペース**: Local  
-**前提**: LAB1-PP4i を完了していること（`STUDYxx` が複製済み）。LAB2・LAB3 の実施は不要です。Understand が日本語環境に対応済みの環境で実施してください  
+**前提**: LAB1-PP4i を完了していること（`STUDYxx` が複製済み）。LAB2・LAB3 の実施は不要です。Understand は日本語環境に未対応のため、日本語を含むオブジェクトがあるとスキャンが失敗します。そのため、ステップ2 以降は **CCSID 変更済みの `UND25` / `STUDY25` の環境に切り替えて**進めます（CCSID 変更の手順は付録に掲載）
 **検証バージョン**: IBM Bob Premium Package for i v2.0.0（画面・表構造は今後変更される可能性があります）
 
 ---
@@ -94,24 +94,49 @@ Understand はスキャン結果を IBM i 上のライブラリーに保存し�
 
 ---
 
-## ステップ2: アプリケーションを登録してスキャンする（3分）
+## ステップ2: 準備済みの Understand 環境（UND25 / STUDY25）に切り替えてスキャンする（3分）
 
-### 2.1 アプリケーションを登録する
+> ⚠️ **ここからは、事前に準備した `STUDY25` の環境を使います。**
+> 現時点の Understand は日本語環境に未対応のため、日本語を含むオブジェクトをスキャンするには、メタデータ表（`UNDxx`）の CCSID 変換が必要です。この変換に **約 10 分**かかるため、本ラボでは **CCSID 変換を事前に完了させた `UND25`** に切り替えて進めます。
+> 自分で CCSID を変換する手順は、このページ下部の「[付録: メタデータ表の CCSID 変更手順](#付録-メタデータ表の-ccsid-変更手順)」に残してあります。
+>
+> 以降の手順では、ステップ0・1 で使った `STUDYxx` / `UNDxx` ではなく、**`STUDY25` / `UND25`** を使います。
+
+### 2.1 Understand の install library を UND25 に切り替える
+
+1. チャット入力欄の **Understand ボタン**を押して Dashboard を開く
+2. **Settings** タブを開く
+3. **Your Understand Libraries** の一覧から、ライブラリー **`UND25`** の行にある **Switch** ボタンを押す
+4. `UND25` の **Status** が **Active** になったことを確認する
+
+![Understand の Settings タブで UND25 に Switch する](LAB4-PP4i/images/understand-switch.png)
+
+> 💡 上の画面では、現在 `UND24` が **Active** になっています。`UND25` の行の **Switch** を押すと、`UND25` が **Active** に切り替わります。
+>
+> 💡 一覧に `UND25` が表示されない場合は、**Refresh** を押してください。
+
+**期待される動作**: **Active install library** の表示が `UND25` に変わります。
+
+### 2.2 アプリケーションを登録する
 
 1. Dashboard の **Applications** タブで **New application**（＋ Add application）を押す
 2. 次の項目を入力して登録する
 
 | 項目 | 入力例 |
 |---|---|
-| Display name | `STUDYxx` |
+| Display name | `STUDY25` |
 | Description | `得意先・受注管理（引き継ぎ案件）` |
-| Library | `STUDYxx`（自分の番号。複数選択可） |
+| Library | `STUDY25` |
 
-### 2.2 スキャンを実行する
+> 💡 `STUDY25` がすでにアプリケーションとして登録されている場合は、登録は不要です。そのまま 2.3 に進んでください。
 
-登録したアプリケーションの **Scan** を押します。
+### 2.3 スキャンを実行する
+
+登録したアプリケーション `STUDY25` の **Scan** を押します。
 
 **期待される動作**: スキャンが完了し、アプリケーションが **Scanned** になります。
+
+> 💡 すでに `STUDY25` が **Scanned** になっている場合は、スキャンは不要です。ステップ3 に進んでください。
 
 > 🌟 **ポイント**: スキャンは**最初の 1 回だけ**です。以降の質問は、すべてこのスキャン結果から答えます。質問のたびにオブジェクトを調べ直す必要はありません。
 >
@@ -142,7 +167,7 @@ Understand はスキャン結果を IBM i 上のライブラリーに保存し�
 **場面**: 設計書がありません。まず、何があるシステムなのかを知りたい。
 
 ```
-STUDYxx アプリケーションの概要を教えてください。
+STUDY25 アプリケーションの概要を教えてください。
 オブジェクトの種類別の件数、主要なプログラムとファイル、全体の構造を説明してください。
 ```
 
@@ -187,7 +212,7 @@ BCH110 の役割、使用ファイル、呼び出し関係を説明してくだ�
 **場面**: 影響調査のついでに、このシステムの「古さ」と「使われていない資産」も確認しておきたい。
 
 ```
-STUDYxx について、次の観点で一覧にしてください。
+STUDY25 について、次の観点で一覧にしてください。
 1. OPM プログラム（ILE に変換されていないもの）
 2. 動的 SQL を使っているオブジェクト
 3. 他のどのオブジェクトからも使われていないオブジェクト（整理の候補）
@@ -204,7 +229,8 @@ STUDYxx について、次の観点で一覧にしてください。
 ## ✅ チェックポイント
 
 - [ ] `UNDxx` に Understand がインストールできた
-- [ ] `STUDYxx` をアプリケーションとして登録し、スキャンが完了した
+- [ ] Understand の install library を `UND25` に切り替えられた（ステップ2.1）
+- [ ] `STUDY25` がアプリケーションとして登録され、スキャンが完了している
 - [ ] Dashboard の Objects タブで `TOKMSP` の依存関係を確認できた
 - [ ] 4.1〜4.3 の質問に対し、`understand_*` ツールが使われていることを確認できた
 - [ ] 影響範囲が「直接参照」と「論理ファイル経由」に切り分けて示された
@@ -239,7 +265,102 @@ Qiita 記事の事例では、**67 オブジェクトのライブラリーで、
 
 ---
 
+## 付録: メタデータ表の CCSID 変更手順
+
+> 💡 **本ラボでは実施不要です。** ステップ2 で切り替える `UND25` は、この変換を事前に完了させてあります（変換に約 10 分かかるため）。自分の環境で `UNDxx` を一から作ってスキャンする場合に、スキャンの**前に**実施してください。
+
+> ⚠️ **自己責任での対応です。** 現時点の Understand は日本語環境に未対応です。日本語を含むオブジェクトがあるライブラリーをそのままスキャンすると、次のようなエラーで失敗します（スキャン時の CCSID 変換エラー）。
+>
+> ```
+> Scan error: [SQL0438] UNDxx.SCAN_APP failure: SQLSTATE=22021, SQLCODE=-438
+> ```
+>
+> 原因は、`UNDxx` に作成されたメタデータ格納用テーブルの文字列列が **CCSID 37** のため、日本語を格納できないことと考えられます。そこで、スキャンの**前に**文字列列の CCSID を **1399** に変換します。
+> 正式対応までの**暫定回避策**です。画面や表構造は今後変更される可能性があります。
+
+**変換の方針**
+
+- CCSID 37 → 1399 の直接変換は、システムのデータ損失チェックで拒否されます。そのため **37 → 65535 → 1399 の 2 段階**で変換します。
+- CCSID 1399 には最小バイト長の制約があるため、次の列は長さを拡張します。
+
+| 列 | 変更前 | 変更後 |
+|---|---|---|
+| `OBJ_CMD_INFO.ALLOW_LIMITED_USER` | VARCHAR(3) | VARCHAR(6) |
+| `OBJ_EXPORTED_SYMBOLS.IS_DETERMINISTIC` | VARCHAR(3) | VARCHAR(6) |
+| `OBJ_TRIGGERS.OPERATIVE` | VARCHAR(1) | VARCHAR(4) |
+| `OBJ_TRIGGERS.ENABLED` | VARCHAR(1) | VARCHAR(4) |
+
+- `Y` / `N` などの英数字フラグを格納する **`CHAR(1)` などの短い CHAR 列は、CCSID 65535 までの変換にとどめます**（CCSID 1399 では最小バイト長の制約により定義できないため）。
+
+**手順**
+
+1. **Ctrl + Alt + N** を押して、SQL の実行画面を開く
+2. 次の SQL を貼り付け、1 行目の `UNDxx` を**自分のメタデータ格納ライブラリー名**に書き換える
+3. **Ctrl + Shift + A**（または画面上部の **Run SQL statement**）で実行する
+
+```sql
+BEGIN
+  DECLARE V_LIB VARCHAR(10) DEFAULT 'UNDxx';   -- ★自分のライブラリー名に変更
+  DECLARE V_SQL VARCHAR(500);
+
+  FOR COL AS
+    SELECT S.TABLE_NAME, S.COLUMN_NAME, S.DATA_TYPE, S.LENGTH,
+           CASE
+             WHEN S.TABLE_NAME = 'OBJ_CMD_INFO'         AND S.COLUMN_NAME = 'ALLOW_LIMITED_USER' THEN 6
+             WHEN S.TABLE_NAME = 'OBJ_EXPORTED_SYMBOLS' AND S.COLUMN_NAME = 'IS_DETERMINISTIC'   THEN 6
+             WHEN S.TABLE_NAME = 'OBJ_TRIGGERS'         AND S.COLUMN_NAME IN ('OPERATIVE', 'ENABLED') THEN 4
+             WHEN S.DATA_TYPE = 'VARCHAR' AND S.LENGTH < 4 THEN 4
+             ELSE S.LENGTH
+           END AS NEW_LEN
+      FROM QSYS2.SYSCOLUMNS S
+      JOIN QSYS2.SYSTABLES T
+        ON T.TABLE_SCHEMA = S.TABLE_SCHEMA AND T.TABLE_NAME = S.TABLE_NAME
+     WHERE S.TABLE_SCHEMA = V_LIB
+       AND T.TABLE_TYPE IN ('T', 'P')
+       AND S.DATA_TYPE IN ('CHAR', 'VARCHAR')
+       AND S.CCSID = 37
+     ORDER BY S.TABLE_NAME, S.ORDINAL_POSITION
+  DO
+    -- 1段階目: 37 → 65535
+    SET V_SQL = 'ALTER TABLE "' || V_LIB || '"."' || COL.TABLE_NAME ||
+                '" ALTER COLUMN "' || COL.COLUMN_NAME ||
+                '" SET DATA TYPE ' || COL.DATA_TYPE || '(' || RTRIM(CHAR(COL.NEW_LEN)) || ') CCSID 65535';
+    EXECUTE IMMEDIATE V_SQL;
+
+    -- 2段階目: 65535 → 1399（短い CHAR 列は 65535 のままにする）
+    IF NOT (COL.DATA_TYPE = 'CHAR' AND COL.LENGTH < 4) THEN
+      SET V_SQL = 'ALTER TABLE "' || V_LIB || '"."' || COL.TABLE_NAME ||
+                  '" ALTER COLUMN "' || COL.COLUMN_NAME ||
+                  '" SET DATA TYPE ' || COL.DATA_TYPE || '(' || RTRIM(CHAR(COL.NEW_LEN)) || ') CCSID 1399';
+      EXECUTE IMMEDIATE V_SQL;
+    END IF;
+  END FOR;
+END
+```
+
+**期待される動作**: 画面下部に `Statement executed with no result set returned. Rows affected: 0` と表示されれば完了です。
+
+> 💡 **確認方法（任意）**: 次の SQL で、`UNDxx` に CCSID 37 の列が残っていないことを確認できます。
+>
+> ```sql
+> SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, LENGTH, CCSID
+>   FROM QSYS2.SYSCOLUMNS
+>  WHERE TABLE_SCHEMA = 'UNDxx'   -- ★自分のライブラリー名に変更
+>    AND DATA_TYPE IN ('CHAR', 'VARCHAR')
+>    AND CCSID = 37;
+> ```
+>
+> 0 件であれば変換済みです。
+>
+> ⚠️ 途中でエラーになった場合は、エラーメッセージを Bob に貼り付けて相談してください。1 回目の実行で変換済みの列は CCSID 37 ではなくなるため、そのまま再実行できます（2 段階目が未完了の列は、65535 のまま残る場合があります）。
+
+---
+
 ## 🎯 よくある質問
+
+**Q: スキャンが `SQL0438`（SQLSTATE=22021, SQLCODE=-438）で失敗する**
+
+A: 日本語を含むオブジェクトの情報を、CCSID 37 のメタデータ表に格納できないためです。`UND25` に切り替えていることを確認してください。自分の `UNDxx` でスキャンする場合は、付録の CCSID 変更手順を実施してから、もう一度 **Scan** を押してください。
 
 **Q: Understand ボタンや Set install library が表示されない**
 
