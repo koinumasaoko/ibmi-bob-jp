@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>BCH110 内部設計書 - 得意先マスター一覧表</title>
+<style>
+  body { font-family: "Meiryo", "Yu Gothic", sans-serif; margin: 0; background: #f4f4f4; color: #161616; line-height: 1.6; }
+  header { background: #0f62fe; color: #fff; padding: 24px 40px; }
+  header h1 { margin: 0; font-size: 26px; }
+  header p { margin: 4px 0 0; opacity: .9; }
+  main { max-width: 1000px; margin: 24px auto; padding: 0 24px 48px; }
+  section { background: #fff; border-radius: 6px; padding: 20px 28px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  h2 { font-size: 20px; border-left: 6px solid #0f62fe; padding-left: 12px; margin-top: 0; }
+  h3 { font-size: 16px; margin-bottom: 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 14px; }
+  th, td { border: 1px solid #c6c6c6; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #e0e0e0; }
+  code { background: #e8e8e8; padding: 1px 5px; border-radius: 3px; font-family: Consolas, monospace; }
+  pre { background: #262626; color: #f4f4f4; padding: 12px 16px; border-radius: 4px; overflow-x: auto; font-size: 13px; }
+  .note { background: #edf5ff; border-left: 4px solid #0f62fe; padding: 8px 14px; margin: 10px 0; font-size: 14px; }
+  .warn { background: #fff8e1; border-left: 4px solid #f1c21b; padding: 8px 14px; margin: 10px 0; font-size: 14px; }
+  .diagram { text-align: center; overflow-x: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>BCH110 内部設計書</h1>
+  <p>得意先マスター一覧表の印刷（バッチ帳票プログラム） / TESTLIB/QEOLRPG(BCH110) / RPG III (OPM)</p>
+</header>
+<main>
+
+<section>
+  <h2>1. プログラム概要</h2>
+  <table>
+    <tr><th style="width:180px">項目</th><th>内容</th></tr>
+    <tr><td>プログラム名</td><td>BCH110</td></tr>
+    <tr><td>ソース</td><td><code>TESTLIB/QEOLRPG(BCH110)</code>（ソース・タイプ RPG、48行）</td></tr>
+    <tr><td>説明テキスト</td><td>EOL/400バッチ・プログラム実習問題１解答例</td></tr>
+    <tr><td>言語</td><td>RPG III（OPM RPG/400、固定形式・RPGサイクル使用）</td></tr>
+    <tr><td>目的</td><td>得意先マスター論理ファイル <code>TOKMSL03</code> を先頭から最後まで順に読み込み、各得意先の「利用可能額（信用限度額 − 売掛金残高）」を計算して、一覧表（<code>QPRINT</code>）に印刷する。</td></tr>
+    <tr><td>実行オブジェクト</td><td>TESTLIB には BCH110 のプログラム・オブジェクトは存在しません（ソースのみ）。実行する場合は <code>CRTRPGPGM</code> でコンパイルが必要です。</td></tr>
+  </table>
+  <h3>処理の全体像</h3>
+  <ol>
+    <li>見出し（タイトル行と項目見出し）を印刷する。</li>
+    <li>得意先マスターを1件ずつ読み込む（ファイル終了まで繰り返し）。</li>
+    <li>利用可能額 = 信用限度額 − 売掛金残高 を計算する。</li>
+    <li>ページあふれ（OF）の場合は、改ページして見出しを再印刷する。</li>
+    <li>得意先1件分の明細を1行印刷する。</li>
+    <li>ファイル終了で LR をオンにしてプログラムを終了する。</li>
+  </ol>
+</section>
+
+<section>
+  <h2>2. 入力</h2>
+  <h3>2.1 パラメータ・呼び出し元</h3>
+  <table>
+    <tr><th style="width:180px">項目</th><th>内容</th></tr>
+    <tr><td>パラメータ</td><td>なし（<code>PLIST</code> / <code>*ENTRY</code> の記述なし）</td></tr>
+    <tr><td>呼び出し元</td><td>TESTLIB の CL ソース（<code>QEOLCLP</code>）に <code>BCH110</code> を呼ぶ記述はありません。コマンド行からの <code>CALL</code> による単独実行を想定したバッチ・プログラムです。</td></tr>
+  </table>
+
+  <h3>2.2 使用ファイル一覧</h3>
+  <table>
+    <tr><th>ファイル</th><th>F仕様</th><th>種別</th><th>用途</th></tr>
+    <tr><td><code>TOKMSL03</code></td><td><code>FTOKMSL03IF  E  K  DISK</code></td><td>論理ファイル（入力・外部記述・キー付き）</td><td>得意先マスター。キーは地区(TKTIKU)＋得意先番号(TKBANG)。</td></tr>
+    <tr><td><code>QPRINT</code></td><td><code>FQPRINT  O  F 132 OF PRINTER</code></td><td>プリンター・ファイル（出力・プログラム記述・132桁）</td><td>一覧表の印刷。オーバーフロー標識に <code>OF</code> を使用。</td></tr>
+  </table>
+
+  <h3>2.3 使用する TOKMSL03 のフィールド</h3>
+  <table>
+    <tr><th>フィールド</th><th>属性</th><th>内容</th><th>印刷位置（右端桁）</th></tr>
+    <tr><td>TKTIKU</td><td>文字 2</td><td>地区コード</td><td>4</td></tr>
+    <tr><td>TKBANG</td><td>文字 5</td><td>得意先番号</td><td>14</td></tr>
+    <tr><td>TKNAKJ</td><td>文字 20</td><td>得意先名（漢字）</td><td>39</td></tr>
+    <tr><td>TKADR1</td><td>文字 20</td><td>住所1</td><td>60</td></tr>
+    <tr><td>TKADR2</td><td>文字 20</td><td>住所2</td><td>81</td></tr>
+    <tr><td>TKGEND</td><td>パック／ゾーン 9,0</td><td>信用限度額</td><td>96（編集コード J）</td></tr>
+    <tr><td>TKUZAN</td><td>パック／ゾーン 9,0</td><td>売掛金残高</td><td>112（編集コード J）</td></tr>
+  </table>
+  <div class="note">TKGEND／TKUZAN はファイル定義上 DECIMAL(9,0) です（<code>QSYS2.SYSCOLUMNS2</code> で確認）。</div>
+</section>
+
+<section>
+  <h2>3. 出力</h2>
+  <h3>3.1 作成・更新するファイル</h3>
+  <table>
+    <tr><th>対象</th><th>操作</th><th>内容</th></tr>
+    <tr><td><code>QPRINT</code>（スプール・ファイル）</td><td>出力のみ（<code>EXCPT</code>）</td><td>得意先マスター一覧表（132桁）</td></tr>
+    <tr><td><code>TOKMSL03</code></td><td>読み込みのみ</td><td>更新・追加・削除は行わない</td></tr>
+  </table>
+  <p>戻り値はありません。<code>SETON LR</code> と <code>RETRN</code> でプログラムを終了します。</p>
+
+  <h3>3.2 帳票レイアウト</h3>
+  <table>
+    <tr><th>レコード</th><th>EXCPT名</th><th>内容</th><th>行間隔(O仕様)</th></tr>
+    <tr><td>タイトル行</td><td>MIDASI</td><td>「＊＊＊ 得意先マスター一覧表 ＊＊＊」、作成日（<code>UDATE</code>、編集コード Y）、「頁」と頁番号（<code>PAGE</code>、編集コード Z）</td><td><code>E  202</code>：先頭へ改行(02行)、印字後2行空ける</td></tr>
+    <tr><td>項目見出し行</td><td>MIDASI</td><td>地区 / 得意先番号 / 得意先名 / 住所1 / 住所2 / 信用限度額 / 売掛金残高 / 利用可能額</td><td><code>E  2</code>：印字後2行空ける</td></tr>
+    <tr><td>明細行</td><td>MEISAI</td><td>得意先1件分（TKTIKU, TKBANG, TKNAKJ, TKADR1, TKADR2, TKGEND, TKUZAN, WKRIYO）</td><td><code>E  1</code>：印字後1行空ける</td></tr>
+  </table>
+  <div class="note">金額3項目（信用限度額・売掛金残高・利用可能額）は編集コード <code>J</code> で編集されます。3桁区切りのカンマが付き、負数は右側に「−」が付きます。</div>
+  <div class="warn">O仕様の行間隔・編集コードの読み取りは、RPG/400 の O 仕様の桁位置の規則に基づく解釈です。実際の印字結果は、コンパイル後に実行して確認してください。</div>
+</section>
+
+<section>
+  <h2>4. 主要処理フロー</h2>
+  <div class="diagram">
+  <svg width="640" height="790" viewBox="0 0 640 790" xmlns="http://www.w3.org/2000/svg" font-family="Meiryo, sans-serif" font-size="13">
+    <defs>
+      <marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="#161616"/></marker>
+    </defs>
+    <!-- Start -->
+    <rect x="200" y="10" width="160" height="36" rx="18" fill="#0f62fe"/>
+    <text x="280" y="33" fill="#fff" text-anchor="middle">開始</text>
+    <line x1="280" y1="46" x2="280" y2="76" stroke="#161616" marker-end="url(#ar)"/>
+    <!-- Step 1 -->
+    <rect x="150" y="76" width="260" height="44" rx="4" fill="#d0e2ff" stroke="#0f62fe"/>
+    <text x="280" y="96" text-anchor="middle">① 見出し印刷（6行目）</text>
+    <text x="280" y="112" text-anchor="middle" font-size="11">EXCPT MIDASI</text>
+    <line x1="280" y1="120" x2="280" y2="156" stroke="#161616" marker-end="url(#ar)"/>
+    <!-- Loop decision -->
+    <polygon points="280,156 400,196 280,236 160,196" fill="#fff3d6" stroke="#f1c21b"/>
+    <text x="280" y="193" text-anchor="middle">*IN99 = '0' ?</text>
+    <text x="280" y="209" text-anchor="middle" font-size="11">DOWEQ（7行目）</text>
+    <text x="408" y="188" font-size="12">いいえ（EOF）</text>
+    <line x1="400" y1="196" x2="610" y2="196" stroke="#161616"/>
+    <line x1="610" y1="196" x2="610" y2="742" stroke="#161616"/>
+    <line x1="610" y1="742" x2="360" y2="742" stroke="#161616" marker-end="url(#ar)"/>
+    <text x="288" y="256" font-size="12">はい</text>
+    <line x1="280" y1="236" x2="280" y2="276" stroke="#161616" marker-end="url(#ar)"/>
+    <!-- Step 2 read -->
+    <rect x="150" y="276" width="260" height="44" rx="4" fill="#d0e2ff" stroke="#0f62fe"/>
+    <text x="280" y="296" text-anchor="middle">② 得意先マスター読み込み（9行目）</text>
+    <text x="280" y="312" text-anchor="middle" font-size="11">READ TOKMSL03 ... 99（EOFで99オン）</text>
+    <line x1="280" y1="320" x2="280" y2="356" stroke="#161616" marker-end="url(#ar)"/>
+    <!-- Decision IF 99 = 0 -->
+    <polygon points="280,356 400,396 280,436 160,396" fill="#fff3d6" stroke="#f1c21b"/>
+    <text x="280" y="393" text-anchor="middle">*IN99 = '0' ?</text>
+    <text x="280" y="409" text-anchor="middle" font-size="11">IFEQ（10行目）</text>
+    <text x="408" y="388" font-size="12">いいえ（EOF）</text>
+    <line x1="400" y1="396" x2="570" y2="396" stroke="#161616"/>
+    <line x1="570" y1="396" x2="570" y2="705" stroke="#161616"/>
+    <text x="288" y="456" font-size="12">はい</text>
+    <line x1="280" y1="436" x2="280" y2="476" stroke="#161616" marker-end="url(#ar)"/>
+    <!-- Step 3 calc -->
+    <rect x="150" y="476" width="260" height="44" rx="4" fill="#d0e2ff" stroke="#0f62fe"/>
+    <text x="280" y="496" text-anchor="middle">③ 利用可能額の計算（12行目）</text>
+    <text x="280" y="512" text-anchor="middle" font-size="11">WKRIYO(9,0) = TKGEND - TKUZAN</text>
+    <line x1="280" y1="520" x2="280" y2="548" stroke="#161616" marker-end="url(#ar)"/>
+    <!-- Step 4 OF -->
+    <polygon points="280,548 380,578 280,608 180,578" fill="#fff3d6" stroke="#f1c21b"/>
+    <text x="280" y="582" text-anchor="middle">OF オン ?</text>
+    <text x="384" y="570" font-size="12">はい</text>
+    <line x1="380" y1="578" x2="400" y2="606" stroke="#161616" marker-end="url(#ar)"/>
+    <rect x="400" y="584" width="150" height="44" rx="4" fill="#d0e2ff" stroke="#0f62fe"/>
+    <text x="475" y="602" text-anchor="middle" font-size="12">④ 改頁・見出し再印刷</text>
+    <text x="475" y="618" text-anchor="middle" font-size="10">EXCPT MIDASI / SETOF OF</text>
+    <line x1="475" y1="628" x2="475" y2="662" stroke="#161616"/>
+    <line x1="475" y1="662" x2="410" y2="662" stroke="#161616" marker-end="url(#ar)"/>
+    <text x="288" y="628" font-size="12">いいえ</text>
+    <line x1="280" y1="608" x2="280" y2="640" stroke="#161616" marker-end="url(#ar)"/>
+    <!-- Step 5 detail -->
+    <rect x="150" y="640" width="260" height="44" rx="4" fill="#d0e2ff" stroke="#0f62fe"/>
+    <text x="280" y="660" text-anchor="middle">⑤ 明細印刷（17行目）</text>
+    <text x="280" y="676" text-anchor="middle" font-size="11">EXCPT MEISAI</text>
+    <line x1="280" y1="684" x2="280" y2="705" stroke="#161616"/>
+    <!-- Loop back bus -->
+    <line x1="570" y1="705" x2="40" y2="705" stroke="#161616"/>
+    <line x1="40" y1="705" x2="40" y2="196" stroke="#161616"/>
+    <line x1="40" y1="196" x2="160" y2="196" stroke="#161616" marker-end="url(#ar)"/>
+    <text x="48" y="450" font-size="12">繰り返し（END）</text>
+    <!-- End -->
+    <rect x="200" y="722" width="160" height="40" rx="20" fill="#393939"/>
+    <text x="280" y="740" fill="#fff" text-anchor="middle" font-size="12">⑥ SETON LR / RETRN</text>
+    <text x="280" y="755" fill="#fff" text-anchor="middle" font-size="11">終了（21-22行目）</text>
+  </svg>
+  </div>
+  <div class="note">ループは <code>DOWEQ</code>（7行目）と <code>IFEQ</code>（10行目）の2段構造です。ファイル終了（99オン）の回は、<code>IFEQ</code> の中（計算・改頁・明細印刷）を飛ばしてループ先頭に戻り、<code>DOWEQ</code> の判定で終了処理（⑥）へ進みます。</div>
+
+  <h3>ソース行との対応（番号付き手順）</h3>
+  <table>
+    <tr><th>手順</th><th>ソース行</th><th>処理</th></tr>
+    <tr><td>1</td><td>6</td><td><code>EXCPT MIDASI</code>：最初の見出し（タイトル行＋項目見出し行）を印刷</td></tr>
+    <tr><td>2</td><td>7</td><td><code>*IN99 DOWEQ '0'</code>：99 がオフの間、繰り返す。99 は初期値オフのため初回は必ず入る</td></tr>
+    <tr><td>3</td><td>9</td><td><code>READ TOKMSL03 ... 99</code>：1件読み込み。ファイル終了で 99 オン</td></tr>
+    <tr><td>4</td><td>10</td><td><code>*IN99 IFEQ '0'</code>：読み込みに成功した場合のみ以下を実行</td></tr>
+    <tr><td>5</td><td>12</td><td><code>TKGEND SUB TKUZAN WKRIYO 90</code>：利用可能額 = 信用限度額 − 売掛金残高（結果フィールド WKRIYO は 9桁・小数0桁で定義）</td></tr>
+    <tr><td>6</td><td>14-15</td><td><code>OF EXCPT MIDASI</code>、<code>OF SETOF OF</code>：オーバーフロー時に見出しを再印刷し、OF をオフにする</td></tr>
+    <tr><td>7</td><td>17</td><td><code>EXCPT MEISAI</code>：明細行を印刷</td></tr>
+    <tr><td>8</td><td>18-19</td><td><code>END</code> ×2：IF と DOW を閉じる（ループ先頭へ戻る）</td></tr>
+    <tr><td>9</td><td>21-22</td><td><code>SETON LR</code>、<code>RETRN</code>：終了処理</td></tr>
+  </table>
+  <div class="note"><code>12行目</code>の末尾「<code>90</code>」は、桁位置から結果フィールドの長さ(9)と小数部桁数(0)と読めます。結果標識ではありません。</div>
+</section>
+
+<section>
+  <h2>5. エラー処理・例外条件</h2>
+  <table>
+    <tr><th>条件</th><th>検出方法</th><th>処理</th></tr>
+    <tr><td>ファイル終了(EOF)</td><td><code>READ TOKMSL03 ... 99</code>（99 = ファイル終了標識）</td><td>99 がオンになり、<code>IFEQ '0'</code> の中を飛ばしてループを抜け、<code>SETON LR</code> で終了する。</td></tr>
+    <tr><td>ページあふれ</td><td>F仕様のオーバーフロー標識 <code>OF</code></td><td>明細印刷前に <code>OF</code> を確認し、オンなら見出しを再印刷して <code>SETOF OF</code> で OF をオフに戻す。</td></tr>
+    <tr><td>READ のエラー</td><td>なし</td><td>INFSR／ファイル情報データ構造（INFDS）によるエラー処理はなく、ファイル例外が起きるとシステムのエラー（RPG実行時メッセージ）になる。</td></tr>
+    <tr><td>マイナスの利用可能額</td><td>なし</td><td>残高が限度額を超えていても特別な処理はなく、編集コード J により、負数は右側の「−」付きで印刷される。</td></tr>
+    <tr><td>0件の場合</td><td>なし</td><td>見出しだけが印刷される。</td></tr>
+  </table>
+  <div class="note">補足：<code>H</code> 仕様書の <code>Y</code>（19桁目）は日付形式を「年/月/日」にする指定で、<code>UDATE</code> の印字が yy/mm/dd 形式になります（IBM 公式ドキュメント「Position 19 (Date Format)」より）。</div>
+</section>
+
+<section>
+  <h2>6. 他プログラム／サービスプログラムとの依存関係</h2>
+  <table>
+    <tr><th>種別</th><th>対象</th><th>関係</th></tr>
+    <tr><td>呼び出すプログラム</td><td>なし</td><td>外部プログラムへの <code>CALL</code> や、サービスプログラムの呼び出しはありません。</td></tr>
+    <tr><td>呼び出し元</td><td>なし（確認できた範囲）</td><td>TESTLIB の CL ソース <code>QEOLCLP</code> に BCH110 を呼ぶ記述はありません。</td></tr>
+    <tr><td>使用ファイル</td><td><code>TOKMSL03</code> → <code>TOKMSP</code></td><td>論理ファイル TOKMSL03 は物理ファイル TOKMSP（得意先マスター物理ファイル）の上に作られています。</td></tr>
+    <tr><td>出力</td><td><code>QPRINT</code></td><td>システム標準のプリンター・ファイルを使用します。</td></tr>
+    <tr><td>実行モデル</td><td>OPM（デフォルト活動化グループ）</td><td>RPG III のため、ILE の活動化グループやバインドの概念はありません。</td></tr>
+  </table>
+
+  <h3>依存関係図</h3>
+  <div class="diagram">
+  <svg width="640" height="160" viewBox="0 0 640 160" xmlns="http://www.w3.org/2000/svg" font-family="Meiryo, sans-serif" font-size="13">
+    <defs>
+      <marker id="ar2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="#161616"/></marker>
+    </defs>
+    <rect x="10" y="55" width="150" height="50" rx="4" fill="#d0e2ff" stroke="#0f62fe"/>
+    <text x="85" y="76" text-anchor="middle">TOKMSP (PF)</text>
+    <text x="85" y="94" text-anchor="middle" font-size="11">得意先マスター物理</text>
+    <rect x="210" y="55" width="150" height="50" rx="4" fill="#d0e2ff" stroke="#0f62fe"/>
+    <text x="285" y="76" text-anchor="middle">TOKMSL03 (LF)</text>
+    <text x="285" y="94" text-anchor="middle" font-size="11">地区＋得意先番号キー</text>
+    <rect x="410" y="55" width="100" height="50" rx="4" fill="#0f62fe"/>
+    <text x="460" y="85" fill="#fff" text-anchor="middle">BCH110</text>
+    <rect x="540" y="55" width="90" height="50" rx="4" fill="#e0e0e0" stroke="#525252"/>
+    <text x="585" y="76" text-anchor="middle">QPRINT</text>
+    <text x="585" y="94" text-anchor="middle" font-size="11">一覧表</text>
+    <line x1="160" y1="80" x2="210" y2="80" stroke="#161616" marker-end="url(#ar2)"/>
+    <line x1="360" y1="80" x2="410" y2="80" stroke="#161616" marker-end="url(#ar2)"/>
+    <line x1="510" y1="80" x2="540" y2="80" stroke="#161616" marker-end="url(#ar2)"/>
+    <text x="85" y="130" text-anchor="middle" font-size="11">基になるファイル</text>
+    <text x="285" y="130" text-anchor="middle" font-size="11">入力 (READ)</text>
+    <text x="585" y="130" text-anchor="middle" font-size="11">出力 (EXCPT)</text>
+  </svg>
+  </div>
+</section>
+
+<section>
+  <h2>7. 補足・留意点</h2>
+  <ul>
+    <li>12行目の <code>SUB</code> に切り捨て・四捨五入の指定はありません。小数0桁の整数同士の引き算です。</li>
+    <li>ソースの桁位置（特に <code>90</code> や <code>99</code>）は、RPG/400 の C 仕様書の規則（49-51桁＝長さ、52桁＝小数部桁数、58-59桁＝等しい／ファイル終了）に基づいて読んでいます。</li>
+    <li>モダナイゼーションをする場合は、<code>CVTRPGSRC</code> で ILE RPG へ変換し、<code>CRTBNDRPG DFTACTGRP(*YES)</code> でコンパイルする方法が考えられます（実行内容は変えずに移行できます）。</li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

@@ -96,7 +96,7 @@ PP4iを使って IBM i 上のRPGLEソースを**Bobへの自然言語指示で�
 
 ```rpgle
      H DFTACTGRP(*NO) ACTGRP(*CALLER)
-     H BNDDIR('STUDYxx/CALCBD')
+     H BNDDIR('WORKLIB/CALCBD')
      H*****************************************************************
      H* CALCUTIL - 計算ユーティリティ メインプログラム
      H*****************************************************************
@@ -147,10 +147,10 @@ PP4iを使って IBM i 上のRPGLEソースを**Bobへの自然言語指示で�
 
 | ライブラリー | 用途 |
 |------------|------|
-| `STUDYxx` | ソースメンバーの格納先（`xx` は割り当てられた自分の番号） |
+| `WORKLIB`（例） | ソースメンバーの格納先（LAB1で作成した作業用ライブラリー名） |
 | `RPGUNIT` | RPGUnit テストフレームワーク |
 
-> 💡 **`STUDYxx` について**: `xx` はハンズオン参加者ごとに割り当てられた番号です。例：`STUDY01`、`STUDY02` など。LAB1 で複製した自分の `STUDYxx` ライブラリーを使用します。
+> 💡 **作業用ライブラリーについて**: 本ラボでは、LAB1 で複製したご自身の作業用ライブラリー（例: `WORKLIB`、`MYLIB` など）を使用します。以降のプロンプト内の `WORKLIB` はご自身のライブラリー名に置き換えて実行してください。
 
 ### 準備2: IBM i Developer モードを選択
 
@@ -158,33 +158,33 @@ PP4iを使って IBM i 上のRPGLEソースを**Bobへの自然言語指示で�
 
 ### 準備3: 消費税テーブル（TAXTBL）の作成とデータ投入
 
-以下のプロンプトをBobに貼り付けてください（`xx` は自分の番号）：
+以下のプロンプトをご自身の作業用ライブラリー名（例: `WORKLIB`）に合わせてBobに貼り付けてください：
 
 ```
-STUDYxx ライブラリーに消費税テーブルを作成してデータを投入してください。
+WORKLIB ライブラリーに消費税テーブルを作成してデータを投入してください。
 
-【1】STUDYxx/QDDSSRC に TAXTBL メンバーを作成して以下の DDS ソースを書き込み、
+【1】WORKLIB/QDDSSRC に TAXTBL メンバーを作成して以下の DDS ソースを書き込み、
     CRTPF でコンパイルしてください。
 
      A          R TAXTBL                    TEXT('消費税テーブル')
      A            TAX_RATE       5P 4       TEXT('消費税率')
 
 【2】以下の SQL でデータを投入
-INSERT INTO STUDYxx.TAXTBL VALUES (0.1000)
+INSERT INTO WORKLIB.TAXTBL VALUES (0.1000)
 ```
 
-> 💡 **TAXTBL の設計**: 現在の税率を1行だけ持つ1列構成のDDS物理ファイルです。TAX プロシージャーは `OPEN TAXTBL` → `READ TAXREC` で税率を取得 → `CLOSE TAXTBL` します。税率変更は `UPDATE STUDYxx.TAXTBL SET TAX_RATE = 0.08` だけで完了し、`CALCUTLS` の再コンパイルは不要です。
+> 💡 **TAXTBL の設計**: 現在の税率を1行だけ持つ1列構成のDDS物理ファイルです。TAX プロシージャーは `OPEN TAXTBL` → `READ TAXREC` で税率を取得 → `CLOSE TAXTBL` します。税率変更は `UPDATE WORKLIB.TAXTBL SET TAX_RATE = 0.08` だけで完了し、`CALCUTLS` の再コンパイルは不要です。
 
 > ✅ **確認**: テーブル作成とデータ投入が正常終了したことを確認してから次のステップへ進んでください。
 
 ### 準備4: ソースの作成・コンパイル・バインディングディレクトリーの設定
 
-以下のプロンプトをそのままBobに貼り付けてください（`xx` は自分の番号）：
+以下のプロンプトをご自身の作業用ライブラリー名（例: `WORKLIB`）に合わせてBobに貼り付けてください：
 
 ```
 以下の手順をすべて実行してください。
 
-【1】STUDYxx/QEOLRPGLE に CALCUTLS メンバーを作成して以下のソースを書き込み、
+【1】WORKLIB/QEOLRPGLE に CALCUTLS メンバーを作成して以下のソースを書き込み、
     モジュールを作成（CRTRPGMOD）してからサービスプログラム（CRTSRVPGM）を作成してください。
     CRTSRVPGM のパラメーター: EXPORT(*ALL) ACTGRP(*CALLER)
 
@@ -207,14 +207,14 @@ INSERT INTO STUDYxx.TAXTBL VALUES (0.1000)
      C                   RETURN    %INT(WORK)
      P TAX             E
 
-【2】バインディングディレクトリー STUDYxx/CALCBD を作成し、
+【2】バインディングディレクトリー WORKLIB/CALCBD を作成し、
     CALCUTLS (*SRVPGM) を登録してください。
 
-【3】STUDYxx/QEOLRPGLE に CALCUTIL メンバーを作成して以下のソースを書き込み、
+【3】WORKLIB/QEOLRPGLE に CALCUTIL メンバーを作成して以下のソースを書き込み、
     CRTBNDRPG でコンパイルしてください。
 
      H DFTACTGRP(*NO) ACTGRP(*CALLER)
-     H BNDDIR('STUDYxx/CALCBD')
+     H BNDDIR('WORKLIB/CALCBD')
      H*****************************************************************
      H* CALCUTIL - 計算ユーティリティ メインプログラム
      H*****************************************************************
@@ -251,11 +251,11 @@ INSERT INTO STUDYxx.TAXTBL VALUES (0.1000)
 
 ### 準備5: 5250でプログラムを呼び出して動作確認する
 
-コンパイルが完了したら、5250エミュレーター（ACS、PCOMM等）で以下を実行して動作を確認します（`xx` は自分の番号）：
+コンパイルが完了したら、5250エミュレーター（ACS、PCOMM等）で以下を実行して動作を確認します（`WORKLIB` はご自身の作業用ライブラリー名に置き換えてください）：
 
 **MODE=0: 加算モード（100 + 100 = 200）**
 ```
-CALL PGM(STUDYxx/CALCUTIL) PARM('000000100' '0')
+CALL PGM(WORKLIB/CALCUTIL) PARM('000000100' '0')
 ```
 ```
 DSPLY  0000000200
@@ -263,7 +263,7 @@ DSPLY  0000000200
 
 **MODE=1: 消費税モード（1000 × 1.08 = 1080）**
 ```
-CALL PGM(STUDYxx/CALCUTIL) PARM('000001000' '1')
+CALL PGM(WORKLIB/CALCUTIL) PARM('000001000' '1')
 ```
 ```
 DSPLY  0000001080
@@ -271,7 +271,7 @@ DSPLY  0000001080
 
 **MODE=1: 小数切り捨て確認（1050 × 1.08 = 1134）**
 ```
-CALL PGM(STUDYxx/CALCUTIL) PARM('000001050' '1')
+CALL PGM(WORKLIB/CALCUTIL) PARM('000001050' '1')
 ```
 ```
 DSPLY  0000001134
@@ -287,10 +287,10 @@ DSPLY  0000001134
 
 改修前に対象ソースの内容をBobに読み込ませ、現状を把握します。
 
-以下のプロンプトをBobに貼り付けてください：
+以下のプロンプトをご自身の作業用ライブラリー名（例: `WORKLIB`）に合わせてBobに貼り付けてください：
 
 ```
-STUDYxx/QEOLRPGLE の CALCUTLS と CALCUTIL メンバーを読み込んで、
+WORKLIB/QEOLRPGLE の CALCUTLS と CALCUTIL メンバーを読み込んで、
 2つのプログラムの役割と関係を日本語で説明してください。
 ```
 
@@ -306,17 +306,17 @@ STUDYxx/QEOLRPGLE の CALCUTLS と CALCUTIL メンバーを読み込んで、
 `CALCUTLS` の `TAX` プロシージャーを改修します。
 税率をハードコードするのではなく、**消費税テーブル（TAXTBL）から税率を READ 命令で取得する**実装に変えます。
 
-以下のプロンプトをそのままBobに貼り付けてください：
+以下のプロンプトをご自身の作業用ライブラリー名（例: `WORKLIB`）に合わせてBobに貼り付けてください：
 
 ```
-STUDYxx/QEOLRPGLE/CALCUTLS.RPGLE を以下の仕様で改修して、
+WORKLIB/QEOLRPGLE/CALCUTLS.RPGLE を以下の仕様で改修して、
 サービスプログラムの再作成（CRTRPGMOD → CRTSRVPGM）まで実施してください。
 CRTSRVPGM のパラメーター: EXPORT(*ALL) ACTGRP(*CALLER)
 
 【改修仕様】
 TAX プロシージャーを以下のように変更する。
 
-- 消費税率をハードコードするのではなく、STUDYxx/TAXTBL から
+- 消費税率をハードコードするのではなく、WORKLIB/TAXTBL から
   READ 命令で TAX_RATE を1件読み込む
 - F仕様書に TAXTBL を追加する（入力ファイル、外部記述、フルプロシージャー、USROPN）
   - RENAME(TAXTBL:TAXREC) を指定してレコード形式名を TAXREC にリネームすること
@@ -336,7 +336,7 @@ TAX プロシージャーを以下のように変更する。
 
 ### 動作確認（5250）
 
-改修後、5250エミュレーターで以下を実行して動作を確認します（`xx` は自分の番号）：
+改修後、5250エミュレーターで以下を実行して動作を確認します（`WORKLIB` はご自身の作業用ライブラリー名に置き換えてください）：
 
 **事前準備: 5250 セッションのサインオフとサインオン**
 
@@ -346,18 +346,18 @@ TAX プロシージャーを以下のように変更する。
    ```
 2. 同じユーザーで再度サインオンします（ライブラリーリストを新しい状態で読み込むため）。
 
-**STUDYxx ライブラリーの追加**
+**作業用ライブラリーの追加**
 
-サインオン後、以下のコマンドで `STUDYxx`（`xx` は自分の番号）ライブラリーをライブラリーリストに追加します：
+サインオン後、以下のコマンドで作業用ライブラリー（例: `WORKLIB`）をライブラリーリストに追加します：
 
 ```
-ADDLIBLE LIB(STUDYxx)
+ADDLIBLE LIB(WORKLIB)
 ```
 
 
 **MODE=1: 消費税モード（TAXTBL の税率 10% → 1000 × 1.10 = 1100）**
 ```
-CALL PGM(STUDYxx/CALCUTIL) PARM('000001000' '1')
+CALL PGM(WORKLIB/CALCUTIL) PARM('000001000' '1')
 ```
 ```
 DSPLY  0000001100
@@ -366,7 +366,7 @@ DSPLY  0000001100
 > 💡 **税率変更の確認**: TAXTBL の `TAX_RATE` を更新するだけで税率を変えられます。`CALCUTLS` の再コンパイルは不要です。
 >
 > ```sql
-> UPDATE STUDYxx.TAXTBL SET TAX_RATE = 0.0800
+> UPDATE WORKLIB.TAXTBL SET TAX_RATE = 0.0800
 > ```
 >
 > 上記を実行してから再度 CALL すると `DSPLY 0000001080`（1000 × 1.08 = 1080）になります。
@@ -388,17 +388,17 @@ DSPLY  0000001100
 > この設定を `QTESTSRC/TESTING` メンバー（JSON形式）に書いておくと、PP4i の `run_rpg_unit_test_suite` ツールが自動的に読み込んで使用します。
 > **テストスイートを書き込む前に先に配置しておくのがポイントです。**
 
-以下のプロンプトをBobに貼り付けてください：
+以下のプロンプトをご自身の作業用ライブラリー名（例: `WORKLIB`）に合わせてBobに貼り付けてください：
 
 ```
-STUDYxx/QTESTSRC に TESTING メンバーを作成して、
+WORKLIB/QTESTSRC に TESTING メンバーを作成して、
 以下の内容を書き込んでください。
 QTESTSRC ソースファイルがなければ RCDLEN(112) CCSID(37) で作成してください。
 
 {
   "rpgunit": {
     "rucrtrpg": {
-      "bndSrvPgm": ["STUDYxx/CALCUTLS"],
+      "bndSrvPgm": ["WORKLIB/CALCUTLS"],
       "tgtCcsid": "*SRC",
       "dbgView": "*SOURCE",
       "rpgPpOpt": "*LVL2",
@@ -426,11 +426,11 @@ QTESTSRC ソースファイルがなければ RCDLEN(112) CCSID(37) で作成し
 
 > 💡 **実際の開発では**: `CALCUTLS のRPGUnitテストスイートを作って実行してください` の一言だけで、Bobがソース読み込み→テスト生成→実行まで全自動でやってくれます。ここでは**学習目的**で手順を分割し、型指定や期待値を明示しています。
 
-以下のプロンプトをBobに貼り付けてください：
+以下のプロンプトをご自身の作業用ライブラリー名（例: `WORKLIB`）に合わせてBobに貼り付けてください：
 
 ```
-STUDYxx/QEOLRPGLE の CALCUTLS に対する RPGUnit テストスイートを生成して、
-STUDYxx/QTESTSRC/CALCUTLT に書き込んでください。
+WORKLIB/QEOLRPGLE の CALCUTLS に対する RPGUnit テストスイートを生成して、
+WORKLIB/QTESTSRC/CALCUTLT に書き込んでください。
 テストケースは以下の5件を含めてください：
 - testADDVAL_normal : ADDVAL(100) → 200
 - testADDVAL_zero   : ADDVAL(0)   → 100
@@ -449,7 +449,7 @@ STUDYxx/QTESTSRC/CALCUTLT に書き込んでください。
 ### 3.3 テストの実行
 
 ```
-STUDYxx/QTESTSRC の CALCUTLT テストスイートを実行してください。
+WORKLIB/QTESTSRC の CALCUTLT テストスイートを実行してください。
 ```
 
 **期待される動作**:
@@ -478,7 +478,7 @@ STUDYxx/QTESTSRC の CALCUTLT テストスイートを実行してください�
 
 ```
 /review_RPG
-STUDYxx/QEOLRPGLE/CALCUTLS.RPGLE
+WORKLIB/QEOLRPGLE/CALCUTLS.RPGLE
 ```
 
 > 💡 **ポイント**: `/review_RPG` はPP4iのスラッシュコマンドです。IBM i Developer モードで使えるコードレビュー専用の機能です。
@@ -534,7 +534,7 @@ run_rpg_unit_test_suite（RPGUnit テスト実行）
 | `CALCUTIL` | `*PGM` | 分岐ロジック・CALCBD 経由で CALCUTLS にバインド |
 | `CALCUTLT` | `*SRVPGM`（テスト） | CALCUTLS のプロシージャーを直接テスト |
 
-> 💡 **データ駆動設計のメリット**: 税率変更は `UPDATE STUDYxx.TAXTBL SET TAX_RATE = 0.08` だけで対応可能。`CALCUTLS` の再コンパイルは不要です。
+> 💡 **データ駆動設計のメリット**: 税率変更は `UPDATE WORKLIB.TAXTBL SET TAX_RATE = 0.08` だけで対応可能。`CALCUTLS` の再コンパイルは不要です。
 
 ### Base Bob と PP4i の比較
 
