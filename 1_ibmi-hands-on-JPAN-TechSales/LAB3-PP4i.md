@@ -30,7 +30,7 @@ PP4iが提供する**ワークフロー**と**/(スラッシュ)コマンド**�
 
 1. チャット入力欄の上部にある **New Task** をクリック
 2. **「Library List」** を選択
-3. LAB1-PP4i で追加した `STUDYxx` ライブラリーが含まれていることを確認
+3. LAB1-PP4i で追加した作業用ライブラリー（例: `WORKLIB`）が含まれていることを確認
 
 > 💡 **LAB1-PP4iとの違い**: LAB1-PP4iではLocalワークスペースでHTMLを生成しました。このラボではIBM i 上のソースメンバーを直接読み書きするため Library List を使用します。
 
@@ -63,8 +63,9 @@ Bobから対象プログラムを聞かれたら以下を指定してくださ�
 （他のソースメンバーを選んでいただいてもOKです）
 
 ```
-STUDYxx/QEOLRPG の bch110 メンバー
+WORKLIB/QEOLRPG の bch110 メンバー
 ```
+（※ `WORKLIB` はご自身の作業用ライブラリー名に置き換えてください）
 
 ### 2.3 抽出結果の確認
 
@@ -92,10 +93,10 @@ STUDYxx/QEOLRPG の bch110 メンバー
 
 1. チャット入力欄で **`/erd`** と入力
 2. コマンド一覧から `erd` を選択
-3. 対象ライブラリー名を入力：
+3. 対象ライブラリー名を入力（ご自身の作業用ライブラリー名）：
 
 ```
-STUDYxx
+WORKLIB
 ```
 
 **期待される出力（Mermaid ERD）**:
@@ -234,16 +235,17 @@ erDiagram
 
 ```sql
 SELECT TKBANG, TKNAKJ, TKGEND, TKUZAN, (TKGEND - TKUZAN) AS RIYO
-FROM STUDYxx/TOKMSP
+FROM WORKLIB/TOKMSP
 WHERE TKUZAN > 0
 ORDER BY TKUZAN DESC
 ```
+（※ `WORKLIB` はご自身の作業用ライブラリー名に置き換えてください）
 
 **期待される回答のポイント**（事前定義のチェックリストに基づく）:
 - ✅ **正確性**: SQLが意図した結果を返すか
 - ✅ **パフォーマンス**: インデックスの活用・実行計画
 - ✅ **セキュリティ**: リスクの有無
-- ✅ **ベストプラクティス**: Db2 for i の推奨事項への準拠（`STUDYxx/TOKMSP` → `STUDYxx.TOKMSP` 形式など）
+- ✅ **ベストプラクティス**: Db2 for i の推奨事項への準拠（`WORKLIB/TOKMSP` → `WORKLIB.TOKMSP` 形式など）
 
 ---
 
@@ -261,8 +263,9 @@ PP4iには、テスト計画書の作成からテストコードの実装まで�
 4. 対象を聞かれたら以下を入力：
 
 ```
-STUDYxx/QEOLRPGSRC の CALCUTLS メンバー
+WORKLIB/QEOLRPGSRC の CALCUTLS メンバー
 ```
+（※ `WORKLIB` はご自身の作業用ライブラリー名に置き換えてください）
 
 **期待される出力**:
 - `CALCUTLS` がエクスポートするプロシージャー（`CalcTax` 等）の一覧
